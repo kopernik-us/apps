@@ -54,6 +54,7 @@
     },
     {
       "name": "jupyter",
+      "component": "jupyter",
       "args": ["/opt/kopernik/start-jupyter.sh"],
       "restartPolicy": "always",
       "minMemoryMb": 1024,
@@ -94,6 +95,14 @@
   "coreMachineRequirements": {
     "minCpus": 4
   },
+  "components": [
+    {
+      "uid": "jupyter",
+      "name": "JupyterLab",
+      "description": "Notebooks on the master whose PySpark sessions run on the cluster's YARN",
+      "default": true
+    }
+  ],
   "tags": ["spark", "hadoop", "hdfs", "yarn", "analytics"],
   "services": [
     {

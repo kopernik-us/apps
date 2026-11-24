@@ -72,6 +72,14 @@ each, and each role is recommended the machine its own containers need; a templa
 its ports, and an app created from it is given it unless the request names its own. A container naming no minimum
 counts 16MB for each part of its weight.
 
+A cluster template may make parts of its application optional. It declares them in `components`, each with a `uid`, a
+`name`, an optional `description` and whether it is `default`, and each container of one names it in `component`. A
+cluster runs the components its create request chooses, or the default ones where it chooses none; a container naming
+no component runs on every cluster, and each role keeps at least one such container. The memory the registry reckons
+for a role is that of its default components. A component is a set of containers and the services they serve, nothing
+more: an image whose other containers configure themselves differently with a component present would have to be told
+which components run, which no template can do yet.
+
 ## When an app gets an image of its own
 
 A template whose application reads its environment points at the upstream image and has no Dockerfile:
@@ -233,7 +241,9 @@ goes to the notebooks' drivers instead.
 
 ### Notebooks
 
-`start-jupyter.sh` runs JupyterLab on the master, which the console opens as the **JupyterLab** service. Its
+`start-jupyter.sh` runs JupyterLab on the master, which the console opens as the **JupyterLab** service. It is the
+template's `jupyter` component, which a cluster runs unless its create request leaves it out; nothing else on the
+cluster depends on it, so a cluster submitting its jobs another way gives its memory to the master's other services. Its
 **PySpark** kernel starts a Spark session when a notebook's first cell runs, as `spark` and `sc`, with the driver in
 the kernel, in client mode, and its executors in YARN on the core nodes; `spark-session.py` is that start, and names
 the application after the notebook. The session starts with the first cell rather than with the kernel, since it
