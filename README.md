@@ -75,7 +75,9 @@ counts 16MB for each part of its weight.
 A cluster template may make parts of its application optional. It declares them in `components`, each with a `uid`, a
 `name`, an optional `description` and whether it is `default`, and each container of one names it in `component`. A
 cluster runs the components its create request chooses, or the default ones where it chooses none; a container naming
-no component runs on every cluster, and each role keeps at least one such container. The memory the registry reckons
+no component runs on every cluster, and each role keeps at least one such container. A component which runs only
+beside others, such as Livy beside Spark, lists their uids in `requires`: a request choosing it chooses those too or is
+rejected, and a default component requires only default ones. The memory the registry reckons
 for a role is that of its default components. A component is a set of containers and the services they serve, nothing
 more: an image whose other containers configure themselves differently with a component present would have to be told
 which components run, which no template can do yet.
