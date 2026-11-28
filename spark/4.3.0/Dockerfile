@@ -36,6 +36,22 @@ RUN apt-get update \
     && site="$(/opt/python/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" \
     && { echo /opt/spark/python; ls /opt/spark/python/lib/py4j-*-src.zip; } > "$site/spark.pth"
 
+# S3A, by which Spark reads and writes buckets, is Hadoop's, and the Hadoop client Spark bundles leaves it out. The
+# Hadoop image carries its jar, built against the AWS SDK 2.35.4, but not the SDK. The SDK's bundle is 686MB, nearly
+# all of it services S3A never calls, so the image takes the modules S3A uses instead, about 9MB; the HTTP clients,
+# Netty and logging they need are already among Spark's jars. Each is checked against the SHA-512 pinned beside this
+# file, as the Spark archive is.
+COPY s3a-jars.sha512 /tmp/s3a-jars.sha512
+RUN cd /opt/spark/jars \
+    && while read -r sum path; do \
+        curl -fsSL -o "${path##*/}" "https://repo1.maven.org/maven2/$path" \
+            && echo "$sum  ${path##*/}" | sha512sum --quiet -c - \
+            || exit 1; \
+    done </tmp/s3a-jars.sha512 \
+    && rm /tmp/s3a-jars.sha512 \
+    && cp /opt/hadoop/share/hadoop/common/lib/hadoop-aws-3.5.0.jar \
+        /opt/hadoop/share/hadoop/common/lib/analyticsaccelerator-s3-1.3.1.jar .
+
 COPY entrypoint.sh format-hdfs.sh /opt/kopernik/
 COPY spark-entrypoint.sh start-history-server.sh start-jupyter.sh spark-session.py /opt/kopernik/
 COPY pyspark-kernel.json /opt/python/share/jupyter/kernels/pyspark/kernel.json
