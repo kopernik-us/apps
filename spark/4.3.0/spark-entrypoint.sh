@@ -58,33 +58,44 @@ add_setting "YARN-SITE.XML_yarn.nodemanager.aux-services.spark_shuffle.class=org
 add_setting "CORE-SITE.XML_fs.s3.impl=org.apache.hadoop.fs.s3a.S3AFileSystem"
 add_setting "CORE-SITE.XML_fs.AbstractFileSystem.s3.impl=org.apache.hadoop.fs.s3a.S3A"
 
-# The buckets the cluster was granted, as <bucket>=<endpoint> entries, with the key and the signing region they share.
-# Each is configured as a bucket of its own, since a provider may serve buckets of one region from several endpoints,
-# and so that a bucket the cluster was not granted, such as a public one elsewhere, is still read as S3A reads any.
+# The buckets the cluster was granted, as <bucket>=<key>=<endpoint> entries, with the numbered keys they name and the
+# signing region they share. Each is configured as a bucket of its own, with its own key, since a provider may serve
+# buckets of one region from several endpoints and the buckets may be reached by different keys, and so that a bucket
+# the cluster was not granted, such as a public one elsewhere, is still read as S3A reads any.
 if [ -n "${K_US_S3_BUCKETS:-}" ]; then
-    for name in K_US_S3_ACCESS_KEY_ID K_US_S3_SECRET_ACCESS_KEY K_US_S3_REGION; do
-        if [ -z "${!name:-}" ]; then
-            echo "K_US_S3_BUCKETS names buckets, but $name is empty: a cluster granted buckets is given" \
-                "their key and region as well" >&2
-            exit 1
-        fi
-    done
+    if [ -z "${K_US_S3_REGION:-}" ]; then
+        echo "K_US_S3_BUCKETS names buckets, but K_US_S3_REGION is empty: a cluster granted buckets is given" \
+            "their region as well" >&2
+        exit 1
+    fi
     IFS=, read -r -a granted <<<"$K_US_S3_BUCKETS"
     for entry in "${granted[@]}"; do
         bucket="${entry%%=*}"
-        endpoint="${entry#*=}"
-        if [ -z "$bucket" ] || [ "$endpoint" = "$entry" ] || [ -z "$endpoint" ]; then
-            echo "K_US_S3_BUCKETS holds '$entry', which is not <bucket>=<endpoint>" >&2
+        rest="${entry#*=}"
+        key="${rest%%=*}"
+        endpoint="${rest#*=}"
+        if [ -z "$bucket" ] || [ "$rest" = "$entry" ] || [ "$endpoint" = "$rest" ] || [ -z "$endpoint" ] ||
+            ! [[ "$key" =~ ^[0-9]+$ ]]; then
+            echo "K_US_S3_BUCKETS holds '$entry', which is not <bucket>=<key>=<endpoint>" >&2
             exit 1
         fi
+        access_key_id_name="K_US_S3_ACCESS_KEY_ID_$key"
+        secret_access_key_name="K_US_S3_SECRET_ACCESS_KEY_$key"
+        for name in "$access_key_id_name" "$secret_access_key_name"; do
+            if [ -z "${!name:-}" ]; then
+                echo "K_US_S3_BUCKETS reaches $bucket with key $key, but $name is empty: a cluster granted" \
+                    "buckets is given their keys as well" >&2
+                exit 1
+            fi
+        done
         prefix="CORE-SITE.XML_fs.s3a.bucket.$bucket"
         add_setting "$prefix.endpoint=$endpoint"
         add_setting "$prefix.endpoint.region=$K_US_S3_REGION"
         # A bucket named with dots is not a name its endpoint's certificate covers as a host name.
         add_setting "$prefix.path.style.access=true"
         add_setting "$prefix.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider"
-        add_setting "$prefix.access.key=$K_US_S3_ACCESS_KEY_ID"
-        add_setting "$prefix.secret.key=$K_US_S3_SECRET_ACCESS_KEY"
+        add_setting "$prefix.access.key=${!access_key_id_name}"
+        add_setting "$prefix.secret.key=${!secret_access_key_name}"
     done
 fi
 
