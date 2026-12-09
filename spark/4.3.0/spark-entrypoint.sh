@@ -66,7 +66,8 @@ add_setting "CORE-SITE.XML_fs.AbstractFileSystem.s3.impl=org.apache.hadoop.fs.s3
 # The buckets the cluster was granted, as <bucket>=<key>=<endpoint> entries, with the numbered keys they name and the
 # signing region they share. Each is configured as a bucket of its own, with its own key, since a provider may serve
 # buckets of one region from several endpoints and the buckets may be reached by different keys, and so that a bucket
-# the cluster was not granted, such as a public one elsewhere, is still read as S3A reads any.
+# the cluster was not granted, such as a public one elsewhere, is still read as S3A reads any. Key 0 is no key: the
+# machine runs with a role reaching the bucket, as on AWS, whose credentials S3A reads from the instance metadata.
 if [ -n "${K_US_S3_BUCKETS:-}" ]; then
     if [ -z "${K_US_S3_REGION:-}" ]; then
         echo "K_US_S3_BUCKETS names buckets, but K_US_S3_REGION is empty: a cluster granted buckets is given" \
@@ -84,6 +85,15 @@ if [ -n "${K_US_S3_BUCKETS:-}" ]; then
             echo "K_US_S3_BUCKETS holds '$entry', which is not <bucket>=<key>=<endpoint>" >&2
             exit 1
         fi
+        prefix="CORE-SITE.XML_fs.s3a.bucket.$bucket"
+        add_setting "$prefix.endpoint=$endpoint"
+        add_setting "$prefix.endpoint.region=$K_US_S3_REGION"
+        # A bucket named with dots is not a name its endpoint's certificate covers as a host name.
+        add_setting "$prefix.path.style.access=true"
+        if [ "$key" = 0 ]; then
+            add_setting "$prefix.aws.credentials.provider=org.apache.hadoop.fs.s3a.auth.IAMInstanceCredentialsProvider"
+            continue
+        fi
         access_key_id_name="K_US_S3_ACCESS_KEY_ID_$key"
         secret_access_key_name="K_US_S3_SECRET_ACCESS_KEY_$key"
         for name in "$access_key_id_name" "$secret_access_key_name"; do
@@ -93,11 +103,6 @@ if [ -n "${K_US_S3_BUCKETS:-}" ]; then
                 exit 1
             fi
         done
-        prefix="CORE-SITE.XML_fs.s3a.bucket.$bucket"
-        add_setting "$prefix.endpoint=$endpoint"
-        add_setting "$prefix.endpoint.region=$K_US_S3_REGION"
-        # A bucket named with dots is not a name its endpoint's certificate covers as a host name.
-        add_setting "$prefix.path.style.access=true"
         add_setting "$prefix.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider"
         add_setting "$prefix.access.key=${!access_key_id_name}"
         add_setting "$prefix.secret.key=${!secret_access_key_name}"
