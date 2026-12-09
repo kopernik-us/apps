@@ -1,0 +1,66 @@
+{
+  "uid": "mysql",
+  "name": "MySQL",
+  "appType": "containerapp",
+  "description": "MySQL is an open-source relational database management system (RDBMS) that uses Structured Query Language (SQL) to manage and manipulate data stored in tables. It is widely used for various applications, from small projects to large-scale enterprise systems, due to its reliability, performance, and scalability.",
+  "productLink": "https://www.mysql.com/about/legal/",
+  "license": "GPL-2.0-only",
+  "versions": [
+    {
+      "version": "8.4.13",
+      "image": {
+        "id": "ghcr.io/kopernik-us/mysql:8.4.13"
+      },
+      "architectures": ["x86_64", "arm64"]
+    },
+    {
+      "version": "9.7.4",
+      "image": {
+        "id": "ghcr.io/kopernik-us/mysql:9.7.4"
+      },
+      "architectures": ["x86_64", "arm64"]
+    }
+  ],
+  "env": [
+    {
+      "envVar": "MYSQL_ROOT_PASSWORD",
+      "label": "MySQL root/admin user password",
+      "secret": true,
+      "required": true
+    },
+    {
+      "envVar": "MYSQL_DATABASE",
+      "label": "Database name",
+      "default": "app"
+    },
+    {
+      "envVar": "MYSQL_USER",
+      "label": "Database user"
+    },
+    {
+      "envVar": "MYSQL_PASSWORD",
+      "label": "Database user password",
+      "secret": true
+    }
+  ],
+  "ports": [
+    {
+      "hostPort": 3306,
+      "protocol": "tcp"
+    }
+  ],
+  "dataPaths": [
+    {
+      "containerPath": "/var/lib/mysql",
+      "minSizeGb": 20
+    }
+  ],
+  "minMemoryMb": 1024,
+  "machineRequirements": {
+    "minCpus": 1
+  },
+  "tags": [
+    "sql",
+    "database"
+  ]
+}
