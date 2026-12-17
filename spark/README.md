@@ -31,8 +31,8 @@ creating the cluster to reading data from a bucket, in 15 to 30 minutes.
 ## Sizing
 
 The template asks for a master of 2 processors and core nodes of 4. A notebook session gives each core node one
-executor sized to fill it, with every processor but one, so larger core nodes mean larger executors rather than more
-of them. The image runs on x86_64 machines only.
+executor sized to fill it, with every processor of the node manager's share, three quarters of the node's, so larger
+core nodes mean larger executors rather than more of them. The image runs on x86_64 machines only.
 
 ## Configuring
 

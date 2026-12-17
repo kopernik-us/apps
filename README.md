@@ -292,7 +292,7 @@ the request still fits:
 |---|---|
 | `spark.executor.memory` | 90% of what remains |
 | `spark.executor.memoryOverhead` | 9% of what remains |
-| `spark.executor.cores` | the node's processors but one, which is left to its daemons |
+| `spark.executor.cores` | every processor YARN offers, the node manager's share of the node's, which leaves out the datanode's |
 | `spark.dynamicAllocation.maxExecutors` | the number of core nodes |
 
 A node of 4GB, where YARN offers about 1.6GB, runs an executor of 460MB beside the application master. Any of these

@@ -24,7 +24,7 @@ def _executor_settings(conf, jvm):
     """Returns the executor settings sizing one executor to each core node, leaving out those the session states.
 
     An executor is given 90% of the memory YARN offers a node for its heap and 9% beside it, and every processor YARN
-    offers but one, which is kept for the node's daemons. The application master takes memory on one of the nodes, so it
+    offers, which is the node manager's share of the machine: the data node's is already left out of it. The application master takes memory on one of the nodes, so it
     is left out of every node's memory first: executors of one size, each filling its node, would otherwise leave the
     node holding the application master without one. YARN allocates memory in steps, rounding each request up, so the
     executor is sized from the whole steps that remain.
@@ -62,7 +62,7 @@ def _executor_settings(conf, jvm):
     settings = {
         "spark.executor.memory": f"{executor_allocation_mb * 90 // 100}m",
         "spark.executor.memoryOverhead": f"{executor_allocation_mb * 9 // 100}m",
-        "spark.executor.cores": str(max(node_vcores - 1, 1)),
+        "spark.executor.cores": str(node_vcores),
         "spark.dynamicAllocation.maxExecutors": os.environ.get("K_US_CORE_NODE_COUNT") or str(len(nodes)),
     }
     return {key: value for key, value in settings.items() if not conf.contains(key)}
